@@ -1,0 +1,79 @@
+<p align="center">
+  <img src="assets/sharkfotos.png" width="128" alt="Logo do SharkFotos">
+</p>
+
+<h1 align="center">SharkFotos</h1>
+
+Galeria, visualizador e editor de fotos para Windows 11, em Rust e WinUI 3, no desenho do Fotos da Microsoft e com
+foco em gastar pouca memória, processador e placa de vídeo.
+
+Tudo acontece no computador: **sem IA, sem nuvem, sem compartilhamento e sem acesso à internet**.
+
+**[Baixar a versão mais recente](https://github.com/SharkSource/SharkFotos/releases/latest)**
+
+## Instalar
+
+- **`sharkfotos-…-instalador.exe`** (recomendado): instala só para o seu usuário, sem administrador. Para remover, use
+  *Aplicativos instalados*, nas Configurações do Windows.
+- **`sharkfotos-…-x64.zip`**: sem instalação. Extraia tudo em uma pasta e abra o `SharkFotos.exe`.
+
+Requer o Windows 11 de 64 bits. O programa não tem assinatura digital, então o Windows pode exibir um aviso na primeira
+vez. As somas SHA-256 acompanham cada versão.
+
+Para abrir as fotos com ele, use *Configurações › Abrir as fotos com o SharkFotos*.
+
+## O que faz
+
+- **Galeria** por mês, pastas, favoritos, busca por nome e pasta, seleção de várias fotos e quatro tamanhos de miniatura.
+- **Visualizador** com zoom nítido de fotos grandes, tira de miniaturas, tela cheia, apresentação de slides e painel de
+  informações com histograma. Renomeia, redimensiona, salva em outro formato, imprime, copia e usa a foto no plano de
+  fundo ou na tela de bloqueio.
+- **Edição**: endireitar, girar, inverter, recortar em 15 proporções, dez ajustes de luz e cor, 16 filtros, caneta e
+  marca-texto (à mão livre, linhas e setas) e borracha, com comparar, desfazer e refazer. Salva por cima ou como cópia.
+- **Formatos**: JPEG, PNG, GIF, WebP e APNG (animados), HEIC, AVIF, JPEG XL, JPEG 2000, TIFF, BMP, ICO, SVG, PSD, RAW das
+  câmeras e outros. A lista completa está em `EXTENSOES`, em `src/decod/tipo.rs`.
+
+## Limites
+
+- TIFF mostra só a primeira página, e JPEG XL animado fica parado.
+- Fotos RAW abrem pela prévia que a câmera grava dentro do arquivo.
+- Não abre vídeos nem muda a data em que a foto foi tirada.
+
+## Atalhos
+
+| Tecla | Efeito |
+| --- | --- |
+| `←` `→` | Foto anterior e seguinte |
+| Roda do mouse, `+` `-` | Amplia e reduz |
+| `Ctrl+0` `Ctrl+1` | Ajusta à janela e mostra no tamanho real |
+| `F` `I` | Película fotográfica e informações |
+| `F5` `F11` | Apresentação de slides e tela inteira |
+| `Ctrl+E` `Ctrl+R` | Edita e gira |
+| `Ctrl+S` `Ctrl+C` `Ctrl+P` | Salva como, copia e imprime |
+| `Ctrl+D` `F2` `Delete` | Favorita, renomeia e exclui |
+| `Esc` | Volta ou fecha |
+
+## Privacidade
+
+Favoritos, configurações, o índice da galeria e miniaturas ficam só no seu computador, em `%LOCALAPPDATA%\SharkFotos`.
+O app não acessa a internet. Fotos que estão só na nuvem do OneDrive não são baixadas para a galeria.
+
+## Compilar
+
+Com o [Rust](https://rustup.rs) e as ferramentas de C++ do Visual Studio:
+
+```powershell
+cargo run --release --bin SharkFotos   # exige o Windows App Runtime instalado
+cargo test
+./ferramentas/empacotar.ps1            # zip e instalador em target\pacotes
+```
+
+Para testar sem tocar nos seus dados, aponte `SHARKFOTOS_DADOS` para outra pasta. Uma tag `vX.Y.Z` igual à versão do
+`Cargo.toml` gera e publica a versão.
+
+## Licença
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md): uso, cópia e mudanças livres para fins não comerciais. As bibliotecas usadas
+têm as próprias licenças, que acompanham cada versão; as de `vendor` têm as mudanças anotadas em `MUDANCAS.md`.
+
+O SharkFotos não tem vínculo com a Microsoft.

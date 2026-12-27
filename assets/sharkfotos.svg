@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="mar" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="248">
+      <stop offset="0" stop-color="#1486a6"/>
+      <stop offset="1" stop-color="#0a4765"/>
+    </linearGradient>
+    <clipPath id="lente"><circle cx="128" cy="134" r="55"/></clipPath>
+  </defs>
+  <path fill="url(#mar)" d="M8 195 V59 A51 51 0 0 1 59 8 H197 A51 51 0 0 1 248 59 V195 Z"/>
+  <path fill="#f4f8fa" d="M58 62 H78 L90 43 A14 14 0 0 1 102 36 H154 A14 14 0 0 1 166 43 L178 62 H198 A24 24 0 0 1 222 86 V200 H34 V86 A24 24 0 0 1 58 62 Z"/>
+  <path fill="#c3d6df" d="M184 62 H198 A24 24 0 0 1 222 86 V200 H198 V86 C198 74 194 66 184 62 Z"/>
+  <circle cx="60" cy="86" r="8" fill="#4fc3dc"/>
+  <circle cx="128" cy="134" r="66" fill="#c3d6df"/>
+  <circle cx="128" cy="134" r="55" fill="#0a4765"/>
+  <g clip-path="url(#lente)">
+    <path fill="#f4f8fa" d="M78 196 C104 168 114 108 164 92 C152 122 156 162 170 196 Z"/>
+    <path fill="#c3d6df" d="M164 92 C152 122 156 162 170 196 H139 C130 158 136 120 164 92 Z"/>
+  </g>
+  <path fill="#4fc3dc" d="M8 184 C28 178 44 180 62 186 C84 193 104 190 126 184 C148 178 168 182 190 187 C212 191 230 186 248 182 V197 A51 51 0 0 1 197 248 H59 A51 51 0 0 1 8 197 Z"/>
+</svg>
