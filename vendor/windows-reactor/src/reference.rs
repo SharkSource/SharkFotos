@@ -151,6 +151,34 @@ impl<T> ElementRef<T> {
         })
     }
 
+    /// SharkFotos: opens the date wheels beside the element. `None` when the value stays the same.
+    #[must_use]
+    pub fn request_pick_date(
+        &self,
+        value: DateTime,
+        completion: impl Fn(Result<Option<DateTime>, IntegrationError>) + 'static,
+    ) -> bool {
+        self.enqueue(move |object, binding, target| ImperativeRequest::PickDate {
+            object,
+            value,
+            completion: current_completion(target, binding, completion),
+        })
+    }
+
+    /// SharkFotos: opens the time wheels beside the element. The value counts from midnight.
+    #[must_use]
+    pub fn request_pick_time(
+        &self,
+        value: TimeSpan,
+        completion: impl Fn(Result<Option<TimeSpan>, IntegrationError>) + 'static,
+    ) -> bool {
+        self.enqueue(move |object, binding, target| ImperativeRequest::PickTime {
+            object,
+            value,
+            completion: current_completion(target, binding, completion),
+        })
+    }
+
     /// Enqueues a UI Automation notification raised from the currently published element.
     ///
     /// Screen readers announce the text without moving focus. Use it to report the result of an
@@ -824,6 +852,18 @@ pub(crate) enum ImperativeRequest {
         notification: AutomationNotification,
         completion: Callback<Result<(), IntegrationError>>,
     },
+    /// SharkFotos.
+    PickDate {
+        object: ObjectId,
+        value: DateTime,
+        completion: Callback<Result<Option<DateTime>, IntegrationError>>,
+    },
+    /// SharkFotos.
+    PickTime {
+        object: ObjectId,
+        value: TimeSpan,
+        completion: Callback<Result<Option<TimeSpan>, IntegrationError>>,
+    },
     InitializeWebView2 {
         object: ObjectId,
         completion: Callback<Result<windows_core::IUnknown, IntegrationError>>,
@@ -916,6 +956,12 @@ impl ImperativeRequest {
     pub(crate) fn complete_unavailable(&self) {
         match self {
             Self::Focus { completion, .. } => {
+                completion.call(Err(IntegrationError::Unavailable));
+            }
+            Self::PickDate { completion, .. } => {
+                completion.call(Err(IntegrationError::Unavailable));
+            }
+            Self::PickTime { completion, .. } => {
                 completion.call(Err(IntegrationError::Unavailable));
             }
             Self::InitializeWebView2 { completion, .. } => {

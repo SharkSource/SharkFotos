@@ -10,6 +10,7 @@ mod event_queue;
 mod events;
 mod images;
 mod objects;
+mod pickers;
 mod relations;
 mod style;
 mod virtualization;

@@ -123,6 +123,9 @@ pub const EXTENSOES: &[(&str, Tipo)] = &[
     ("gpr", Raw),
 ];
 
+/// Começo do nome dos rascunhos, que não são fotos do usuário.
+pub const RASCUNHO: &str = ".sharkfotos-";
+
 /// Pela extensão do arquivo.
 pub fn pelo_nome(caminho: &Path) -> Option<Tipo> {
     let e = caminho.extension()?.to_str()?;
@@ -133,7 +136,8 @@ pub fn pelo_nome(caminho: &Path) -> Option<Tipo> {
 }
 
 pub fn e_foto(caminho: &Path) -> bool {
-    pelo_nome(caminho).is_some()
+    let rascunho = |n: &std::ffi::OsStr| n.as_encoded_bytes().starts_with(RASCUNHO.as_bytes());
+    pelo_nome(caminho).is_some() && !caminho.file_name().is_some_and(rascunho)
 }
 
 impl Tipo {

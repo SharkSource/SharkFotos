@@ -836,6 +836,53 @@ impl Janela {
         )]
     }
 
+    /// Na primeira edição de um formato que não pode ser substituído.
+    pub(super) fn aviso_da_copia(&self, e: &Enviar) -> Option<Grid> {
+        let ed = self.editor.as_ref()?;
+        let tipo = self.aberto.as_ref()?.ficha?.tipo;
+        if self.dados.avisou_da_copia || ed.tinta.is_some() || edicao::substitui(tipo) {
+            return None;
+        }
+        let t = format!(
+            "Não é possível salvar fotos {} no formato original, portanto, você precisará salvar como cópia para manter \
+             suas edições.",
+            tipo.nome()
+        );
+        let c = cores(self.esquema);
+        Some(
+            Grid::new()
+                .width(306.0)
+                .margin(Thickness::new(0.0, 40.0, 40.0, 0.0))
+                .horizontal_alignment(HorizontalAlignment::Right)
+                .vertical_alignment(VerticalAlignment::Top)
+                .children((
+                    Border::new()
+                        .margin(Thickness::new(0.0, 8.0, 0.0, 0.0))
+                        .corner_radius(CANTO)
+                        .background(c.grupo)
+                        .border_brush(c.divisa)
+                        .border_thickness(1.0)
+                        .padding(12.0)
+                        .content(
+                            StackPanel::new().children((
+                                texto("Salvar uma cópia após a edição", CORPO).font_weight(FontWeight::SEMI_BOLD),
+                                texto(t, CORPO).text_wrapping(TextWrapping::Wrap),
+                                Button::new()
+                                    .margin(Thickness::new(0.0, 12.0, 0.0, 0.0))
+                                    .horizontal_alignment(HorizontalAlignment::Stretch)
+                                    .on_click(ao(e, Acao::SeiDaCopia))
+                                    .content("Ok"),
+                            )),
+                        ),
+                    // O bico, apontado para o botão Salvar. Cobre a borda de cima.
+                    colorido(&[("M0 9L8 1L16 9Z", c.grupo)], (16.0, 10.0), 1.0)
+                        .margin(Thickness::new(145.0, 0.0, 0.0, 0.0))
+                        .horizontal_alignment(HorizontalAlignment::Left)
+                        .vertical_alignment(VerticalAlignment::Top),
+                )),
+        )
+    }
+
     pub(super) fn painel_da_edicao(&self, ed: &Editor, e: &Enviar, c: &Cores) -> Border {
         let aba = |x: Aba, g: &str, nome: &str| {
             keyed(

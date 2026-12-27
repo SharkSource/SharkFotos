@@ -51,8 +51,14 @@ que sejam iguais nas oito orientações. Recorte e traços ficam em pontos da fo
 interface, só uma prévia é feita por vez (`ocupada`/`pendente` em `ui/editor.rs`).
 
 **Gravação**. Sempre em um rascunho ao lado da foto, trocado no fim; cópias nunca escrevem por cima de outro arquivo.
-`giro.rs` grava o giro de JPEG e TIFF só nos metadados, sem recomprimir. Os outros formatos não guardam o giro. "Salvar
+`giro.rs` grava o giro de JPEG e TIFF só nos metadados, sem recomprimir, e `propriedades::gravar_data` faz o mesmo com a
+data. Giros e datas passam pela mesma fila (`gravar_giros`), porque os dois trocam o arquivo. Os outros
+formatos não guardam o giro. "Salvar
 como" e "Redimensionar" usam `arquivo::exportar`; no formato original e sem mudar o tamanho, é uma cópia do arquivo.
+
+**Impressão (`src/impressao.rs`, `src/papel.rs`)**. É a tela de impressão do Windows 11 (`PrintManager`), como no Fotos, e
+não o assistente antigo. O app desenha a página com Direct2D, e por isso todo formato que abre também imprime. O lugar da
+foto na folha está em `papel.rs`, com medidas tiradas do Fotos nos testes.
 
 **Galeria**. `acervo.rs` varre as pastas, com índice em disco e ordem por data; `grade.rs` reparte as fotos em linhas;
 `miniaturas.rs` usa o cache de miniaturas do Windows e só cria as próprias quando ele não tem. Arquivos que estão só na
@@ -75,10 +81,13 @@ e Esc fecha a janela (`galeria_pedida`).
   veem). `src/roda.rs` segue o evento nativo `PointerWheelChanged`, com as posições dos métodos tiradas dos `.winmd`.
 - Teste a interface com movimento de mouse injetado em coordenadas absolutas (`SendInput`): com `SetCursorPos`, o WinUI
   não avisa que o mouse se mexeu.
+- A película é um `ScrollView` que só cria as miniaturas perto da área à vista; a roda do mouse sobre ela é tratada em
+  `Message::RolarTira`, porque uma área que só rola na horizontal não usa a roda.
 - A primeira medida da área da foto pode ser 0×0. Nada é lido antes de uma medida válida (`medido`).
 - Um clique na barra de título tira o teclado dos controles, e o Windows não avisa quando o botão é solto: `sistema.rs`
   devolve o foco ao fim de `WM_NCLBUTTONDOWN`.
-- `vendor/windows-reactor` é uma cópia com ícones, atalhos e submenus nos menus e o menu do botão direito em `Border`;
+- `vendor/windows-reactor` é uma cópia com ícones, atalhos, submenus e segunda linha nos menus, o menu do botão direito em
+  `Border` e as rodas de data e hora (`request_pick_date`, `request_pick_time`);
   veja `MUDANCAS.md` lá dentro.
 - `vendor/avif-decode` é uma cópia com o assembly desligado, para não exigir o NASM; veja `MUDANCAS.md` lá dentro.
 

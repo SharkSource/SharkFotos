@@ -8,6 +8,7 @@ pub mod edicao;
 pub mod giro;
 pub mod grade;
 pub mod miniaturas;
+pub mod papel;
 pub mod propriedades;
 pub mod recorte;
 pub mod tela;

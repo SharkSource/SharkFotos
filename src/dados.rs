@@ -33,6 +33,8 @@ pub struct Dados {
     pub encher: bool,
     /// Segundos de cada foto na apresentação.
     pub apresentacao: u8,
+    /// Já leu que alguns formatos só podem ser salvos como cópia.
+    pub avisou_da_copia: bool,
 }
 
 impl Default for Dados {
@@ -48,6 +50,7 @@ impl Default for Dados {
             roda_passa: false,
             encher: false,
             apresentacao: 5,
+            avisou_da_copia: false,
         }
     }
 }

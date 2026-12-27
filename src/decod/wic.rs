@@ -15,6 +15,7 @@ use windows::Win32::System::Com::{
 };
 use windows::Win32::System::Variant::VARIANT;
 use windows::Win32::UI::Shell::SHCreateMemStream;
+use windows::Win32::UI::WindowsAndMessaging::HICON;
 use windows_core::{GUID, HSTRING, Interface, PWSTR, Result, w};
 
 /// Para as threads deste app; na da janela, que já tem o COM em outro modo, não muda nada.
@@ -22,8 +23,20 @@ pub fn iniciar_com() {
     unsafe { _ = CoInitializeEx(None, COINIT_MULTITHREADED) };
 }
 
-fn fabrica() -> Result<IWICImagingFactory> {
+pub fn fabrica() -> Result<IWICImagingFactory> {
     unsafe { CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER) }
+}
+
+/// Quantas páginas ou quadros o Windows vê no arquivo.
+pub fn quadros(caminho: &Path) -> Option<u32> {
+    iniciar_com();
+    unsafe {
+        let nome = HSTRING::from(caminho);
+        let d = fabrica()
+            .ok()?
+            .CreateDecoderFromFilename(&nome, None, GENERIC_READ, WICDecodeMetadataCacheOnDemand);
+        d.ok()?.GetFrameCount().ok()
+    }
 }
 
 pub(super) fn ler(caminho: &Path, p: Pedido, tipo: Tipo) -> Resultado<Aberta> {
@@ -137,6 +150,18 @@ pub(super) fn copiar(fonte: &IWICBitmapSource) -> Result<Imagem> {
     let mut pixels = vec![0; l as usize * a as usize * 4];
     unsafe { fonte.CopyPixels(null(), l * 4, &mut pixels)? };
     Ok(Imagem::nova(l, a, pixels))
+}
+
+/// A imagem de um ícone do Windows, que continua de quem chamou.
+///
+/// # Safety
+/// O ícone precisa existir.
+pub unsafe fn do_icone(i: HICON) -> Result<Imagem> {
+    iniciar_com();
+    unsafe {
+        let f = fabrica()?;
+        copiar(&converter(&f, &f.CreateBitmapFromHICON(i)?.cast()?, None)?)
+    }
 }
 
 /// Um ícone traz vários tamanhos; nos demais, o primeiro quadro é a foto.

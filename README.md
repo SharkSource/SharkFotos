@@ -26,7 +26,7 @@ Para abrir as fotos com ele, use *Configurações › Abrir as fotos com o Shark
 
 - **Galeria** por mês, pastas, favoritos, busca por nome e pasta, seleção de várias fotos e quatro tamanhos de miniatura.
 - **Visualizador** com zoom nítido de fotos grandes, tira de miniaturas, tela cheia, apresentação de slides e painel de
-  informações com histograma. Renomeia, redimensiona, salva em outro formato, imprime, copia e usa a foto no plano de
+  informações com histograma. Muda a data e a hora, renomeia, redimensiona, salva em outro formato, imprime, copia e usa a foto no plano de
   fundo ou na tela de bloqueio.
 - **Edição**: endireitar, girar, inverter, recortar em 15 proporções, dez ajustes de luz e cor, 16 filtros, caneta e
   marca-texto (à mão livre, linhas e setas) e borracha, com comparar, desfazer e refazer. Salva por cima ou como cópia.
@@ -37,7 +37,8 @@ Para abrir as fotos com ele, use *Configurações › Abrir as fotos com o Shark
 
 - TIFF mostra só a primeira página, e JPEG XL animado fica parado.
 - Fotos RAW abrem pela prévia que a câmera grava dentro do arquivo.
-- Não abre vídeos nem muda a data em que a foto foi tirada.
+- Não abre vídeos.
+- A data só pode ser mudada em JPEG, PNG, TIFF, HEIC e AVIF, os formatos em que o Windows a guarda.
 
 ## Atalhos
 

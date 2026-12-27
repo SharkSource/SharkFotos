@@ -4,7 +4,7 @@
 //! que foge disto está explicado no lugar.
 
 use nucleo::decod::{Imagem, wic};
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::c_void;
 use std::path::{Path, PathBuf};
 use windows::Storage::StorageFile;
@@ -27,6 +27,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VIRTUAL_KEY, VK_C
 use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{HSTRING, PCWSTR, w};
+use windows_reactor::Icon;
 
 /// O mesmo número usado no `build.rs`.
 const ICONE: usize = 1;
@@ -381,6 +382,55 @@ fn por_na_area(janela: isize, v: &[(u32, Vec<u8>)]) -> bool {
     }
 }
 
+/// O ícone do Explorador deste Windows, guardado ao lado dos dados na primeira vez.
+pub fn icone_do_explorador() -> Option<Icon> {
+    thread_local!(static PRONTO: OnceCell<Option<Icon>> = const { OnceCell::new() });
+    PRONTO.with(|p| {
+        p.get_or_init(|| {
+            let arquivo = nucleo::dados::pasta().join("explorador.png");
+            if !arquivo.exists() {
+                let exe = PathBuf::from(std::env::var_os("windir")?).join("explorer.exe");
+                nucleo::dados::gravar(&arquivo, &icone_de(&exe)?).ok()?;
+            }
+            // O endereço só aceita letras simples.
+            let caminho = arquivo.to_str()?.replace('\\', "/");
+            let uri = caminho.bytes().fold(String::from("file:///"), |mut u, b| {
+                if b.is_ascii_alphanumeric() || b"/:-_.~".contains(&b) {
+                    u.push(b.into());
+                } else {
+                    u += &format!("%{b:02X}");
+                }
+                u
+            });
+            Icon::bitmap(uri, false).ok()
+        })
+        .clone()
+    })
+}
+
+/// Em PNG, com 32 pontos de lado.
+fn icone_de(exe: &Path) -> Option<Vec<u8>> {
+    let mut i = SHFILEINFOW::default();
+    // SAFETY: o ícone é nosso, e é destruído depois de copiado.
+    unsafe {
+        let nome = HSTRING::from(exe);
+        let tamanho = size_of::<SHFILEINFOW>() as u32;
+        SHGetFileInfoW(
+            &nome,
+            Default::default(),
+            Some(&mut i),
+            tamanho,
+            SHGFI_ICON | SHGFI_LARGEICON,
+        );
+        if i.hIcon.is_invalid() {
+            return None;
+        }
+        let imagem = wic::do_icone(i.hIcon);
+        _ = DestroyIcon(i.hIcon);
+        wic::codificar(&imagem.ok()?, wic::Saida::Png).ok()
+    }
+}
+
 /// Abre a pasta com a foto marcada.
 pub fn mostrar_no_explorador(foto: &Path) {
     unsafe {
@@ -407,10 +457,6 @@ pub fn abrir_com(janela: isize, foto: &Path) {
         oaifInFlags: OAIF_EXEC | OAIF_HIDE_REGISTRATION,
     };
     unsafe { _ = SHOpenWithDialog(Some(da(janela)), &i) };
-}
-
-pub fn imprimir(foto: &Path) -> bool {
-    executar(w!("print"), &HSTRING::from(foto))
 }
 
 /// Os aplicativos padrão, nas Configurações do Windows.

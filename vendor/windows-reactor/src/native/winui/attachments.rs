@@ -458,6 +458,46 @@ fn native_placement(placement: FlyoutPlacement) -> native::FlyoutPlacementMode {
     }
 }
 
+/// SharkFotos: o item comum do WinUI, com uma segunda linha embaixo do nome.
+fn two_line_item_style(detail: &str) -> Result<native::Style, WinUiError> {
+    let detail = detail
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('"', "&quot;");
+    let state = |name: &str, back: &str, text: &str| {
+        format!(
+            r#"<VisualState x:Name="{name}"><VisualState.Setters>
+            <Setter Target="Root.Background" Value="{{ThemeResource MenuFlyoutItemBackground{back}}}"/>
+            <Setter Target="Label.Foreground" Value="{{ThemeResource MenuFlyoutItemForeground{text}}}"/>
+            </VisualState.Setters></VisualState>"#
+        )
+    };
+    let states = [
+        state("PointerOver", "PointerOver", "PointerOver"),
+        state("Pressed", "Pressed", "Pressed"),
+        state("Disabled", "Disabled", "Disabled"),
+    ]
+    .concat();
+    let xaml = format!(
+        r#"<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="MenuFlyoutItem">
+        <Setter Property="UseSystemFocusVisuals" Value="True"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="MenuFlyoutItem">
+        <Grid x:Name="Root" MinWidth="268" Padding="11,8,11,9" Margin="4,2,4,2" CornerRadius="4"
+            Background="{{ThemeResource MenuFlyoutItemBackground}}">
+        <VisualStateManager.VisualStateGroups><VisualStateGroup x:Name="CommonStates">
+        <VisualState x:Name="Normal"/>{states}</VisualStateGroup></VisualStateManager.VisualStateGroups>
+        <Viewbox Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Center">
+        <ContentPresenter Content="{{TemplateBinding Icon}}"/></Viewbox>
+        <StackPanel Margin="28,0,0,0">
+        <TextBlock x:Name="Label" Text="{{TemplateBinding Text}}" FontSize="14"
+            Foreground="{{ThemeResource MenuFlyoutItemForeground}}"/>
+        <TextBlock Text="{detail}" FontSize="12" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}"/>
+        </StackPanel></Grid></ControlTemplate></Setter.Value></Setter></Style>"#
+    );
+    Ok(native::XamlReader::Load(&xaml)?.cast()?)
+}
+
 fn build_menu_items(
     items: &[MenuItem],
     output: &IVector<native::MenuFlyoutItemBase>,
@@ -474,9 +514,14 @@ fn build_menu_items(
                 enabled,
                 icon,
                 shortcut,
+                detail,
             } => {
                 let item = native::MenuFlyoutItem::new()?;
                 item.SetText(label)?;
+                if let Some(detail) = detail {
+                    item.cast::<native::IFrameworkElement>()?
+                        .SetStyle(&two_line_item_style(detail)?)?;
+                }
                 if let Some(icon) = icon {
                     item.SetIcon(&icon_element(icon, None)?)?;
                 }

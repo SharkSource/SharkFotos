@@ -53,6 +53,8 @@ pub struct Giro {
     pub ponto: (f64, f64),
     /// Do elemento sob o mouse, para saber qual é.
     pub tamanho: (f64, f64),
+    /// A distância do alto da janela.
+    pub altura: f64,
 }
 
 /// Devolve se usou o giro.
@@ -232,11 +234,17 @@ unsafe fn girou(aviso: &IUnknown) -> Result<Option<Giro>> {
         metodo::<Ler<i32>>(&dados, DADOS_GIRO)(dados.as_raw(), &mut giro).ok()?;
         metodo::<Ler<[f32; 2]>>(&ponto, PONTO_LUGAR)(ponto.as_raw(), &mut lugar).ok()?;
         metodo::<Ler<[f32; 2]>>(&origem, ELEMENTO_TAMANHO)(origem.as_raw(), &mut tamanho).ok()?;
+        // Sem elemento, a posição é a da janela.
+        let (mut p, mut na_janela) = (null_mut(), [0f32; 2]);
+        metodo::<LerPonto>(aviso, RODA_PONTO)(aviso.as_raw(), null_mut(), &mut p).ok()?;
+        let ponto = dono(p)?;
+        metodo::<Ler<[f32; 2]>>(&ponto, PONTO_LUGAR)(ponto.as_raw(), &mut na_janela).ok()?;
         let par = |v: [f32; 2]| (f64::from(v[0]), f64::from(v[1]));
         Ok((deitada == 0).then(|| Giro {
             voltas: f64::from(giro) / 120.0,
             ponto: par(lugar),
             tamanho: par(tamanho),
+            altura: na_janela[1].into(),
         }))
     }
 }

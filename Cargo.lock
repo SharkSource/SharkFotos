@@ -1273,7 +1273,7 @@ dependencies = [
 
 [[package]]
 name = "sharkfotos"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "avif-decode",
  "hayro-jpeg2000",
@@ -1286,6 +1286,7 @@ dependencies = [
  "serde_json",
  "windows",
  "windows-core",
+ "windows-future",
  "windows-numerics",
  "windows-reactor",
  "windows-reactor-setup",

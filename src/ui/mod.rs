@@ -103,6 +103,10 @@ pub enum Acao {
     Renomear,
     Redimensionar,
     Pelicula,
+    /// Troca a data por dois botões, e depois abre as rodas da data ou as da hora.
+    MudarData,
+    RodasDaData,
+    RodasDaHora,
     /// Zoom escolhido, em vezes o tamanho real.
     Zoom(f64),
     /// Um item da galeria, pelo menu do botão direito.
@@ -135,6 +139,8 @@ pub enum Acao {
     FecharTinta(bool),
     CopiarImagem,
     Gravar(Destino),
+    /// Leu o aviso de que a edição só pode virar uma cópia.
+    SeiDaCopia,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -180,6 +186,12 @@ pub enum Message {
     Esconder,
     Slide(u64),
     GiroGravado(Result<(), String>),
+    NovaData(u64, i64),
+    DataGravada(u64, Result<(), String>),
+    /// A película rolou ou mudou de tamanho.
+    Tira(ScrollViewMetrics),
+    /// As voltas da roda e a distância do alto da janela.
+    RolarTira(f64, f64),
     Editavel(u64, Option<(Arc<Imagem>, Vec<Bytes>)>),
     Previa(u64, Arc<Imagem>, (u32, u32)),
     Recortou,
@@ -480,6 +492,8 @@ pub struct Janela {
     /// Giros a gravar, um por arquivo, e se há um sendo gravado.
     giros: Vec<(PathBuf, Tipo, Orientacao)>,
     girando: bool,
+    /// Datas a gravar, na mesma fila dos giros: os dois trocam o arquivo.
+    datas: Vec<(u64, PathBuf, i64)>,
 
     configurando: bool,
     pontas: [Ponta; 2],
@@ -525,6 +539,7 @@ impl Component for Janela {
             editor: None,
             giros: Vec::new(),
             girando: false,
+            datas: Vec::new(),
             configurando: false,
             pontas: PONTAS,
             pergunta: None,
@@ -564,6 +579,9 @@ impl Component for Janela {
                 | Message::Slide(_)
                 | Message::Detalhes(..)
                 | Message::Vizinhas(..)
+                | Message::Tira(_)
+                | Message::RolarTira(..)
+                | Message::NovaData(..)
                 | Message::Editavel(..)
                 | Message::Previa(..)
                 | Message::Recortou
@@ -579,6 +597,9 @@ impl Component for Janela {
                         | Acao::Ajustar
                         | Acao::Real
                         | Acao::Info
+                        | Acao::MudarData
+                        | Acao::RodasDaData
+                        | Acao::RodasDaHora
                         | Acao::Ajuste(..)
                         | Acao::Aba(_)
                         | Acao::Filtro(_)
@@ -789,6 +810,9 @@ impl Component for Janela {
         }
         if let Some(a) = &self.aberto {
             camadas.push(keyed("visor", self.ver_foto(a, context).grid_row(1)));
+        }
+        if let Some(t) = self.aviso_da_copia(&e) {
+            camadas.push(keyed("copia", t.grid_row_span(2)));
         }
         if self.configurando {
             camadas.push(keyed(
@@ -1137,6 +1161,10 @@ impl Janela {
                 if sim != self.dados.confirmar_exclusao {
                     self.mudar_dados(|d| d.confirmar_exclusao = sim);
                 }
+            }
+            Acao::SeiDaCopia => {
+                self.mudar_dados(|d| d.avisou_da_copia = true);
+                self.focar();
             }
             Acao::Apresentacao(n) => self.mudar_dados(|d| d.apresentacao = n),
             Acao::Pelicula => {

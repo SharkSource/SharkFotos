@@ -10,7 +10,7 @@ mod raw;
 mod tipo;
 pub mod wic;
 
-pub use tipo::{EXTENSOES, Tipo, e_foto};
+pub use tipo::{EXTENSOES, RASCUNHO, Tipo, e_foto};
 
 use std::fmt;
 use std::path::Path;

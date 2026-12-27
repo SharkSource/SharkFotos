@@ -756,6 +756,8 @@ pub enum MenuItem {
         icon: Option<Icon>,
         /// SharkFotos: o atalho escrito à direita. Só o texto: quem trata a tecla é o app.
         shortcut: Option<Rc<str>>,
+        /// SharkFotos: segunda linha, menor.
+        detail: Option<Rc<str>>,
     },
     Separator {
         key: Key,
@@ -776,6 +778,7 @@ impl MenuItem {
             enabled: true,
             icon: None,
             shortcut: None,
+            detail: None,
         }
     }
 
@@ -786,6 +789,7 @@ impl MenuItem {
             enabled: false,
             icon: None,
             shortcut: None,
+            detail: None,
         }
     }
 
@@ -810,6 +814,14 @@ impl MenuItem {
     pub fn icon(mut self, value: impl Into<Icon>) -> Self {
         if let Self::Item { icon, .. } | Self::Submenu { icon, .. } = &mut self {
             *icon = Some(value.into()).filter(|i| !matches!(i.value(), IconValue::Image(_)));
+        }
+        self
+    }
+
+    /// SharkFotos: não aparece junto com o atalho.
+    pub fn detail(mut self, value: impl Into<Rc<str>>) -> Self {
+        if let Self::Item { detail, .. } = &mut self {
+            *detail = Some(value.into());
         }
         self
     }

@@ -356,6 +356,16 @@ impl WinUiAdapter {
                         .map_err(|error| integration_error(error.into())),
                 );
             }
+            ImperativeRequest::PickDate {
+                object,
+                value,
+                completion,
+            } => self.pick_date(object, value, completion)?,
+            ImperativeRequest::PickTime {
+                object,
+                value,
+                completion,
+            } => self.pick_time(object, value, completion)?,
             ImperativeRequest::InitializeWebView2 { object, completion } => {
                 let Some(Handle::Generated(GeneratedHandle::WebView2(control))) =
                     self.handles.get(&object)

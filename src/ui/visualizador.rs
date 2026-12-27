@@ -3,7 +3,7 @@
 use super::galeria::{lado, miniatura};
 use super::tema::*;
 use super::{Acao, Enviar, Janela, Message, Pergunta, Redimensionar, ao};
-use crate::{roda, sistema};
+use crate::{impressao, roda, sistema};
 use nucleo::acervo::{self, Acervo};
 use nucleo::decod::{self, Orientacao};
 use nucleo::miniaturas::{self, Bytes, Chave};
@@ -25,6 +25,8 @@ const PARADO: Duration = Duration::from_millis(2500);
 const TIRA: f64 = 98.0;
 const QUADRO: (f64, f64) = (96.0, 72.0);
 const VAO: f64 = 4.0;
+const PASSO_DA_TIRA: f64 = QUADRO.0 + VAO;
+const MARGEM_DA_TIRA: f64 = 8.0;
 const RODAPE: f64 = 32.0;
 /// Em volta da foto no recorte, para as alças caberem por fora.
 const FOLGA: f64 = 24.0;
@@ -184,6 +186,13 @@ pub struct Aberto {
     apresentando: Option<ComponentTimer>,
     info: bool,
     detalhes: Option<(Detalhes, Option<Bytes>)>,
+    /// A data virou botões que abrem as rodas.
+    mudando_data: bool,
+    data: ElementRef<Button>,
+    hora: ElementRef<Button>,
+    pelicula: ElementRef<ScrollView>,
+    /// Onde a película está.
+    tira: ScrollViewMetrics,
     controles: bool,
     /// O mouse está sobre a área da foto.
     sobre: bool,
@@ -191,6 +200,25 @@ pub struct Aberto {
 }
 
 impl Aberto {
+    /// Rola a película até a foto atual ficar no meio.
+    fn centrar_tira(&self, anima: bool) {
+        let vista = self.tira.viewport_width;
+        let meio = PASSO_DA_TIRA * self.atual as f64 + QUADRO.0 / 2.0 + MARGEM_DA_TIRA;
+        let lugar = (meio - vista / 2.0).clamp(0.0, (self.tira.extent_width - vista).max(0.0));
+        if vista > 0.0 && (lugar - self.tira.horizontal_offset).abs() > 1.0 {
+            _ = self.pelicula.request_scroll_to(lugar, 0.0, anima, |_| {});
+        }
+    }
+
+    /// A que aparece no painel: quando foi tirada ou, sem isso, modificada.
+    fn momento(&self) -> Option<i64> {
+        self.detalhes
+            .as_ref()?
+            .0
+            .tirada
+            .or_else(|| std::fs::metadata(self.caminho()).ok().map(|m| acervo::modificacao(&m)))
+    }
+
     pub fn caminho(&self) -> PathBuf {
         self.lista.caminho(self.atual)
     }
@@ -302,6 +330,8 @@ impl Janela {
             let (e, tela) = (t.escala.get(), t.visor.tela());
             let (l, h) = tela.tamanho();
             if (g.tamanho.0 * e - f64::from(l)).abs() > 2.0 || (g.tamanho.1 * e - f64::from(h)).abs() > 2.0 {
+                // Uma área que só rola na horizontal não usa a roda comum.
+                _ = c.clone().complete(Message::RolarTira(g.voltas, g.altura));
                 return false;
             }
             if t.riscando.get().is_some() {
@@ -363,6 +393,11 @@ impl Janela {
                 apresentando: None,
                 info: false,
                 detalhes: None,
+                mudando_data: false,
+                data: ElementRef::new(),
+                hora: ElementRef::new(),
+                pelicula: ElementRef::new(),
+                tira: ScrollViewMetrics::default(),
                 controles: true,
                 sobre: false,
                 mexeu: None,
@@ -380,7 +415,9 @@ impl Janela {
         let Some(a) = &mut self.aberto else { return };
         a.id += 1;
         (a.ficha, a.falha, a.detalhes) = (None, None, None);
+        a.mudando_data = false;
         a.toque.recorte.replace(None);
+        a.centrar_tira(true);
         if !a.medido {
             return;
         }
@@ -505,6 +542,16 @@ impl Janela {
                 self.gravar_giros(context);
                 return;
             }
+            Message::DataGravada(id, r) => {
+                self.girando = false;
+                match r {
+                    Ok(()) if self.aberto.as_ref().is_some_and(|a| a.id == id) => self.ler_detalhes(context),
+                    Ok(()) => {}
+                    Err(e) => self.avisar(InfoBarSeverity::Error, format!("A data não foi gravada: {e}.")),
+                }
+                self.gravar_giros(context);
+                return;
+            }
             Message::Gravou(p, d, r) => return self.gravou(p, d, r, context),
             Message::Exportou(Ok(p)) => {
                 let nome = p.file_name().unwrap_or_default().to_string_lossy();
@@ -557,6 +604,33 @@ impl Janela {
                 }
             }
             Message::Detalhes(id, d, h) if id == a.id => a.detalhes = Some((*d, h)),
+            Message::NovaData(id, t) if id == a.id => {
+                let p = a.caminho();
+                if let Some((d, _)) = &mut a.detalhes {
+                    d.tirada = Some(t);
+                }
+                self.datas.retain(|d| d.1 != p);
+                self.datas.push((id, p, t));
+                self.gravar_giros(context);
+            }
+            Message::Tira(m) => {
+                let antes = std::mem::replace(&mut a.tira, m);
+                // Ao aparecer, ou quando a janela ou a lista mudam de tamanho.
+                if (antes.viewport_width, antes.extent_width) != (m.viewport_width, m.extent_width) {
+                    a.centrar_tira(false);
+                }
+            }
+            Message::RolarTira(voltas, altura) => {
+                let (de, ate) = (self.tamanho.1 - RODAPE - TIRA, self.tamanho.1 - RODAPE);
+                let ha = self.dados.tira && self.editor.is_none() && !a.cheia;
+                if !ha || !(de..ate).contains(&altura) {
+                    return;
+                }
+                let ate = (a.tira.horizontal_offset - voltas * 3.0 * PASSO_DA_TIRA)
+                    .clamp(0.0, (a.tira.extent_width - a.tira.viewport_width).max(0.0));
+                a.tira.horizontal_offset = ate;
+                _ = a.pelicula.request_scroll_to(ate, 0.0, true, |_| {});
+            }
             Message::Mexeu => self.mostrar_controles(context),
             Message::Sobre(sim) => a.sobre = sim,
             Message::Rodou(voltas) => {
@@ -640,6 +714,43 @@ impl Janela {
                     self.ler_detalhes(context);
                 }
             }
+            Acao::MudarData => {
+                a.mudando_data = true;
+                // O lápis some, e com ele iria o teclado.
+                self.focar();
+            }
+            Acao::RodasDaData => {
+                let Some(t) = a.momento() else { return };
+                let (id, c) = (a.id, context.completion());
+                _ = a.data.request_pick_date(DateTime::from_unix_secs(t), move |r| {
+                    if let Ok(Some(d)) = r
+                        && let Some(novo) = tempo::com_o_dia(t, d.ticks() / DateTime::TICKS_PER_SECOND)
+                    {
+                        _ = c.clone().complete(Message::NovaData(id, novo));
+                    }
+                });
+            }
+            Acao::RodasDaHora => {
+                let Some(t) = a.momento() else { return };
+                let (id, c, l) = (a.id, context.completion(), tempo::local(t));
+                let minutos = i64::from(l.hora) * 60 + i64::from(l.minuto);
+                let agora = TimeSpan {
+                    duration: minutos * 60 * DateTime::TICKS_PER_SECOND,
+                };
+                _ = a.hora.request_pick_time(agora, move |r| {
+                    if let Ok(Some(h)) = r {
+                        let m = (h.duration / DateTime::TICKS_PER_SECOND / 60).clamp(0, 24 * 60 - 1) as u16;
+                        let novo = tempo::Data {
+                            hora: m / 60,
+                            minuto: m % 60,
+                            ..l
+                        };
+                        if let Some(novo) = tempo::do_local(novo) {
+                            _ = c.clone().complete(Message::NovaData(id, novo));
+                        }
+                    }
+                });
+            }
             Acao::Cheia => {
                 if a.cheia {
                     self.fechar_foto(context);
@@ -674,9 +785,20 @@ impl Janela {
                 std::thread::spawn(move || sistema::abrir_com(janela, &p));
             }
             Acao::Imprimir => {
-                if !sistema::imprimir(&a.caminho()) {
-                    let t = "O Windows não tem um programa para imprimir este formato.";
-                    self.avisar(InfoBarSeverity::Warning, t);
+                let c = context.completion();
+                let pedido = impressao::Pedido {
+                    foto: a.caminho(),
+                    orientacao: a.orientacao,
+                    falhou: Box::new(move || {
+                        let t = "A impressão falhou. Veja se a impressora está ligada.".into();
+                        _ = c.clone().complete(Message::Avisar(InfoBarSeverity::Error, t));
+                    }),
+                };
+                if let Err(e) = impressao::imprimir(self.janela, pedido) {
+                    self.avisar(
+                        InfoBarSeverity::Error,
+                        format!("A impressão não abriu: {}.", e.message()),
+                    );
                 }
             }
             Acao::PapelDeParede | Acao::TelaDeBloqueio => {
@@ -791,14 +913,19 @@ impl Janela {
         });
     }
 
-    /// Um arquivo de cada vez; girar várias vezes seguidas grava só o resultado.
+    /// Giros e datas, um arquivo de cada vez; girar várias vezes seguidas grava só o resultado.
     fn gravar_giros(&mut self, context: &ComponentContext<Self>) {
-        if self.girando || self.giros.is_empty() {
+        if self.girando || self.giros.is_empty() && self.datas.is_empty() {
+            return;
+        }
+        self.girando = true;
+        let c = context.completion();
+        if self.giros.is_empty() {
+            let (id, p, t) = self.datas.remove(0);
+            std::thread::spawn(move || _ = c.complete(Message::DataGravada(id, propriedades::gravar_data(&p, t))));
             return;
         }
         let (p, tipo, o) = self.giros.remove(0);
-        self.girando = true;
-        let c = context.completion();
         std::thread::spawn(move || _ = c.complete(Message::GiroGravado(giro::gravar(&p, tipo, o))));
     }
 
@@ -819,7 +946,7 @@ impl Janela {
                 }
                 None => {
                     if self.dados.tira {
-                        partes.push(keyed("tira", self.tira(a, &e, &c).grid_row(1)));
+                        partes.push(keyed("tira", self.tira(a, context, &c).grid_row(1)));
                     }
                     partes.push(keyed("rodape", self.rodape(a, &e, &c).grid_row(2).grid_column_span(2)));
                     if a.info {
@@ -1099,13 +1226,29 @@ impl Janela {
         )
     }
 
-    /// Só as miniaturas que cabem, com a foto atual no meio.
-    fn tira(&self, a: &Aberto, e: &Enviar, c: &Cores) -> Grid {
+    /// Só existem as miniaturas à vista, mais uma tela para cada lado: a pasta pode ter milhares.
+    fn tira(&self, a: &Aberto, context: &mut ViewContext<Self>, c: &Cores) -> ScrollView {
+        let e = &context.sender();
+        let (pelicula, envio) = (a.pelicula.clone(), e.clone());
+        context.use_effect_guard("tira", (), move || {
+            let ultima = Cell::new(None);
+            pelicula.observe_view(move |m| {
+                // Rolar só importa a cada poucas fotos.
+                let lugar = (
+                    (m.horizontal_offset / (4.0 * PASSO_DA_TIRA)) as i64,
+                    m.viewport_width as i64,
+                    m.extent_width as i64,
+                );
+                if ultima.replace(Some(lugar)) != Some(lugar) {
+                    _ = envio.send(Message::Tira(m));
+                }
+            })
+        });
         let total = a.lista.len();
-        let largura = self.tamanho.0 - if a.info { PAINEL_INFO + 26.0 } else { 0.0 };
-        let cabem = (((largura - 20.0) / (QUADRO.0 + VAO)) as usize).clamp(3, 41);
-        let de = a.atual.saturating_sub(cabem / 2).min(total.saturating_sub(cabem));
-        let fotos = (de..(de + cabem).min(total)).map(|i| {
+        let cabem = (self.tamanho.0 / PASSO_DA_TIRA) as usize + 1;
+        let de = (a.tira.horizontal_offset / PASSO_DA_TIRA) as usize;
+        let perto = de.saturating_sub(cabem)..(de + 2 * cabem).min(total);
+        let fotos = (0..total).skip(perto.start).take(perto.len()).map(|i| {
             let caminho = a.lista.caminho(i);
             let modificada = match &a.lista {
                 Lista::Acervo(ac, v) => ac.itens[v[i] as usize].modificada,
@@ -1128,6 +1271,8 @@ impl Janela {
                     .horizontal_content_alignment(HorizontalAlignment::Stretch)
                     .vertical_content_alignment(VerticalAlignment::Stretch)
                     .automation_name(nome)
+                    .margin(Thickness::new(PASSO_DA_TIRA * i as f64, 0.0, 0.0, 0.0))
+                    .horizontal_alignment(HorizontalAlignment::Left)
                     .on_click(ao(e, Acao::IrPara(i)))
                     .content(
                         Border::new()
@@ -1141,16 +1286,19 @@ impl Janela {
                     ),
             )
         });
-        Grid::new().height(TIRA).keyed_children([keyed(
-            "fotos",
-            StackPanel::new()
-                .orientation(Orientation::Horizontal)
-                .spacing(VAO)
-                .margin(Thickness::new(0.0, 6.0, 0.0, 0.0))
-                .horizontal_alignment(HorizontalAlignment::Center)
-                .vertical_alignment(VerticalAlignment::Top)
-                .keyed_children(fotos),
-        )])
+        ScrollView::new()
+            .element_ref(&a.pelicula)
+            .height(TIRA)
+            .content_orientation(ScrollingContentOrientation::Horizontal)
+            .vertical_scroll_bar_visibility(ScrollingScrollBarVisibility::Hidden)
+            .content(
+                Grid::new()
+                    .width(PASSO_DA_TIRA * total as f64 - VAO)
+                    .margin(Thickness::new(MARGEM_DA_TIRA, 6.0, MARGEM_DA_TIRA, 0.0))
+                    .horizontal_alignment(HorizontalAlignment::Center)
+                    .vertical_alignment(VerticalAlignment::Top)
+                    .keyed_children(fotos),
+            )
     }
 
     /// Uma cópia nova entra ao lado da original e passa a ser a foto aberta.
@@ -1211,7 +1359,9 @@ fn definir_como() -> [MenuItem; 2] {
 
 fn abrir_com() -> [MenuItem; 3] {
     [
-        item("explorador", glifo::PASTA, "Explorador de Arquivos", ""),
+        MenuItem::item("explorador", "Explorador de Arquivos")
+            .detail("Abrir a pasta recipiente")
+            .icon(sistema::icone_do_explorador().unwrap_or_else(|| no_menu(glifo::PASTA))),
         MenuItem::separator("l"),
         item("programa", glifo::SOMAR, "Escolher outro aplicativo", ""),
     ]
@@ -1375,13 +1525,6 @@ const PAINEL_INFO: f64 = 336.0;
 fn informacoes(a: &Aberto, favorita: bool, e: &Enviar, c: &Cores) -> Border {
     let caminho = a.caminho();
     let mut campos: Vec<(&'static str, String)> = Vec::new();
-    if let Some(t) = a.detalhes.as_ref().and_then(|d| d.0.tirada) {
-        campos.push(("Data e hora", tempo::local(t).completa()));
-    } else if a.detalhes.is_some()
-        && let Ok(m) = std::fs::metadata(&caminho)
-    {
-        campos.push(("Data e hora", tempo::local(acervo::modificacao(&m)).completa()));
-    }
     if let Some(f) = &a.ficha {
         let (l, h) = a.orientacao.tamanho(f.natural);
         let mut t = format!("{l} x {h}\n{}", tamanho(f.bytes));
@@ -1473,6 +1616,50 @@ fn informacoes(a: &Aberto, favorita: bool, e: &Enviar, c: &Cores) -> Border {
             )),
         ),
     ];
+    if let Some(t) = a.momento() {
+        let quando = tempo::local(t).completa();
+        let muda = a.ficha.is_some_and(|f| propriedades::guarda_data(f.tipo));
+        let view = if a.mudando_data && muda {
+            let (dia, hora) = quando.split_once('\n').unwrap_or_default();
+            let elo = |t: &str, nome: &str, onde: &ElementRef<Button>, acao: Acao| {
+                Button::new()
+                    .style(ButtonStyle::TextLink)
+                    .horizontal_alignment(HorizontalAlignment::Left)
+                    .element_ref(onde)
+                    .padding(1.0)
+                    .automation_name(format!("{nome}: {t}"))
+                    .on_click(ao(e, acao))
+                    .content(texto(t, CORPO).foreground(c.fraco))
+            };
+            StackPanel::new()
+                .children((
+                    texto("Data e hora", CORPO)
+                        .font_weight(FontWeight::SEMI_BOLD)
+                        .margin(Thickness::new(0.0, 0.0, 0.0, 2.0)),
+                    elo(dia, "Mudar a data", &a.data, Acao::RodasDaData),
+                    elo(hora, "Mudar a hora", &a.hora, Acao::RodasDaHora),
+                ))
+                .into()
+        } else {
+            let mut v = vec![keyed("campo", campo("Data e hora", quando))];
+            // Como no Fotos, sem o lápis onde a data não pode ser guardada.
+            if muda {
+                v.push(keyed(
+                    "lapis",
+                    Border::new()
+                        .grid_column(1)
+                        .vertical_alignment(VerticalAlignment::Center)
+                        .content(botao_icone(glifo::EDITAR, "Editar data e hora", ao(e, Acao::MudarData))),
+                ));
+            }
+            View::from(
+                Grid::new()
+                    .columns([GridLength::STAR, GridLength::Auto])
+                    .keyed_children(v),
+            )
+        };
+        v.push(keyed("data", view));
+    }
     let linhas = |v: Vec<(&'static str, String)>| v.into_iter().map(|(nome, valor)| keyed(nome, campo(nome, valor)));
     v.extend(linhas(campos));
     if let Some((d, h)) = &a.detalhes {
