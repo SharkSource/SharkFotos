@@ -1,8 +1,9 @@
-<p align="center">
-  <img src="assets/sharkfotos.png" width="128" alt="Logo do SharkFotos">
-</p>
-
-<h1 align="center">SharkFotos</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/sharkfotos-nome-escuro.svg">
+    <img src="assets/sharkfotos-nome.svg" width="462" alt="SharkFotos">
+  </picture>
+</h1>
 
 Galeria, visualizador e editor de fotos para Windows 11, em Rust e WinUI 3, no desenho do Fotos da Microsoft e com
 foco em gastar pouca memória, processador e placa de vídeo.

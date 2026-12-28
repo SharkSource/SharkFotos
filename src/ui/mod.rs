@@ -1359,7 +1359,9 @@ impl Janela {
         };
         let marca = || {
             Image::new()
-                .source_data(EncodedImage::from_static(include_bytes!("../../assets/sharkfotos.png")))
+                .source_data(EncodedImage::from_static(include_bytes!(
+                    "../../assets/sharkfotos-mini.png"
+                )))
                 .width(20.0)
                 .height(20.0)
         };

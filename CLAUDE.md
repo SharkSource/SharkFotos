@@ -18,7 +18,7 @@ cargo test --lib previa_igual_ao_gravado         # um teste só
 cargo clippy --all-targets -- -D warnings
 cargo fmt
 cargo build --release --bin SharkFotos           # LTO completo: leva alguns minutos
-cargo run --example icone                        # refaz o PNG e o ICO a partir de assets/sharkfotos.svg
+cargo run --example icone                        # refaz os PNG e o ICO; até 32 px usa assets/sharkfotos-mini.svg
 cargo run --example abrir -- <arquivos>          # abre fotos pelo caminho do app e só pelos decodificadores em Rust
 ```
 

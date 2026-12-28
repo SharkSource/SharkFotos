@@ -1,6 +1,6 @@
 [package]
 name = "sharkfotos"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 description = "Visualizador e galeria de fotos leve para Windows, em Rust e WinUI 3"
 publish = false
