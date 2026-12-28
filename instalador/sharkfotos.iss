@@ -44,12 +44,14 @@ Name: "area"; Description: "Criar um atalho na área de trabalho"; Flags: unchec
 ; O Windows App Runtime da versão anterior pode ter outros arquivos.
 Type: files; Name: "{app}\*.dll"
 Type: files; Name: "{app}\*.pri"
+; Até a 0.2.1, o atalho ficava fora da pasta SharkApps.
+Type: files; Name: "{userprograms}\SharkFotos.lnk"
 
 [Files]
 Source: "{#Pacotes}\x64\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 
 [Icons]
-Name: "{userprograms}\SharkFotos"; Filename: "{app}\SharkFotos.exe"
+Name: "{userprograms}\SharkApps\SharkFotos"; Filename: "{app}\SharkFotos.exe"
 Name: "{userdesktop}\SharkFotos"; Filename: "{app}\SharkFotos.exe"; Tasks: area
 
 [Registry]
@@ -57,6 +59,10 @@ Name: "{userdesktop}\SharkFotos"; Filename: "{app}\SharkFotos.exe"; Tasks: area
 Root: HKCU; Subkey: "Software\Classes\SharkFotos.Foto"; Flags: dontcreatekey uninsdeletekey
 Root: HKCU; Subkey: "Software\SharkFotos"; Flags: dontcreatekey uninsdeletekey
 Root: HKCU; Subkey: "Software\RegisteredApplications"; ValueType: none; ValueName: "SharkFotos"; Flags: dontcreatekey uninsdeletevalue
+
+; Fica quando ainda há outro app nela.
+[UninstallDelete]
+Type: dirifempty; Name: "{userprograms}\SharkApps"
 
 [Run]
 Filename: "{app}\SharkFotos.exe"; Description: "Abrir o SharkFotos"; Flags: nowait postinstall skipifsilent
