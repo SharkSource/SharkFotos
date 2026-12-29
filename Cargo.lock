@@ -1332,7 +1332,7 @@ dependencies = [
 
 [[package]]
 name = "sharkfotos"
-version = "0.3.0"
+version = "1.0.0"
 dependencies = [
  "avif-decode",
  "hayro-jpeg2000",

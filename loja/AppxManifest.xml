@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pacote da Microsoft Store. A identidade é a reservada no Partner Center; a versão é posta por
+     ferramentas\loja.ps1. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+  <Identity
+    Name="SharkApps.SharkFotos"
+    Publisher="CN=34F66A1D-9D70-45ED-947C-05A8B976B9A3"
+    Version="1.0.0.0"
+    ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>SharkFotos</DisplayName>
+    <PublisherDisplayName>SharkApps</PublisherDisplayName>
+    <Logo>imagens\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="pt-BR" />
+  </Resources>
+  <Applications>
+    <Application Id="SharkFotos" Executable="SharkFotos.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="SharkFotos"
+        Description="Galeria, visualizador e editor de fotos"
+        BackgroundColor="transparent"
+        Square150x150Logo="imagens\Square150x150Logo.png"
+        Square44x44Logo="imagens\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="imagens\Wide310x150Logo.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="foto">
+            <uap:DisplayName>Foto</uap:DisplayName>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.jpg</uap:FileType>
+              <uap:FileType>.jpeg</uap:FileType>
+              <uap:FileType>.jpe</uap:FileType>
+              <uap:FileType>.jfif</uap:FileType>
+              <uap:FileType>.png</uap:FileType>
+              <uap:FileType>.apng</uap:FileType>
+              <uap:FileType>.gif</uap:FileType>
+              <uap:FileType>.bmp</uap:FileType>
+              <uap:FileType>.dib</uap:FileType>
+              <uap:FileType>.tif</uap:FileType>
+              <uap:FileType>.tiff</uap:FileType>
+              <uap:FileType>.ico</uap:FileType>
+              <uap:FileType>.cur</uap:FileType>
+              <uap:FileType>.webp</uap:FileType>
+              <uap:FileType>.heic</uap:FileType>
+              <uap:FileType>.heif</uap:FileType>
+              <uap:FileType>.hif</uap:FileType>
+              <uap:FileType>.avif</uap:FileType>
+              <uap:FileType>.jxr</uap:FileType>
+              <uap:FileType>.wdp</uap:FileType>
+              <uap:FileType>.hdp</uap:FileType>
+              <uap:FileType>.dds</uap:FileType>
+              <uap:FileType>.jxl</uap:FileType>
+              <uap:FileType>.jp2</uap:FileType>
+              <uap:FileType>.j2k</uap:FileType>
+              <uap:FileType>.jpf</uap:FileType>
+              <uap:FileType>.jpx</uap:FileType>
+              <uap:FileType>.j2c</uap:FileType>
+              <uap:FileType>.svg</uap:FileType>
+              <uap:FileType>.svgz</uap:FileType>
+              <uap:FileType>.psd</uap:FileType>
+              <uap:FileType>.psb</uap:FileType>
+              <uap:FileType>.exr</uap:FileType>
+              <uap:FileType>.hdr</uap:FileType>
+              <uap:FileType>.qoi</uap:FileType>
+              <uap:FileType>.tga</uap:FileType>
+              <uap:FileType>.pbm</uap:FileType>
+              <uap:FileType>.pgm</uap:FileType>
+              <uap:FileType>.ppm</uap:FileType>
+              <uap:FileType>.pnm</uap:FileType>
+              <uap:FileType>.pam</uap:FileType>
+              <uap:FileType>.ff</uap:FileType>
+              <uap:FileType>.pcx</uap:FileType>
+              <uap:FileType>.sgi</uap:FileType>
+              <uap:FileType>.rgb</uap:FileType>
+              <uap:FileType>.bw</uap:FileType>
+              <uap:FileType>.xbm</uap:FileType>
+              <uap:FileType>.xpm</uap:FileType>
+              <uap:FileType>.wbmp</uap:FileType>
+              <uap:FileType>.icns</uap:FileType>
+              <uap:FileType>.ora</uap:FileType>
+              <uap:FileType>.dng</uap:FileType>
+              <uap:FileType>.cr2</uap:FileType>
+              <uap:FileType>.cr3</uap:FileType>
+              <uap:FileType>.crw</uap:FileType>
+              <uap:FileType>.nef</uap:FileType>
+              <uap:FileType>.nrw</uap:FileType>
+              <uap:FileType>.arw</uap:FileType>
+              <uap:FileType>.srf</uap:FileType>
+              <uap:FileType>.sr2</uap:FileType>
+              <uap:FileType>.raf</uap:FileType>
+              <uap:FileType>.orf</uap:FileType>
+              <uap:FileType>.ori</uap:FileType>
+              <uap:FileType>.rw2</uap:FileType>
+              <uap:FileType>.rwl</uap:FileType>
+              <uap:FileType>.pef</uap:FileType>
+              <uap:FileType>.srw</uap:FileType>
+              <uap:FileType>.3fr</uap:FileType>
+              <uap:FileType>.fff</uap:FileType>
+              <uap:FileType>.iiq</uap:FileType>
+              <uap:FileType>.mrw</uap:FileType>
+              <uap:FileType>.x3f</uap:FileType>
+              <uap:FileType>.erf</uap:FileType>
+              <uap:FileType>.kdc</uap:FileType>
+              <uap:FileType>.dcr</uap:FileType>
+              <uap:FileType>.mos</uap:FileType>
+              <uap:FileType>.mef</uap:FileType>
+              <uap:FileType>.gpr</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

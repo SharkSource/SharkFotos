@@ -3,6 +3,7 @@
 //! Nos blocos `unsafe`, os textos e as estruturas vivem durante as chamadas e a janela é a do próprio app. O
 //! que foge disto está explicado no lugar.
 
+use nucleo::atualizacao;
 use nucleo::decod::{Imagem, wic};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::c_void;
@@ -461,10 +462,13 @@ pub fn abrir_com(janela: isize, foto: &Path) {
 
 /// Os aplicativos padrão, nas Configurações do Windows.
 pub fn abrir_padroes() {
-    _ = executar(
-        w!("open"),
-        &HSTRING::from("ms-settings:defaultapps?registeredAppUser=SharkFotos"),
-    );
+    let pagina = if atualizacao::da_loja() {
+        // SharkFotos é o `Application Id` de `loja/AppxManifest.xml`.
+        "ms-settings:defaultapps?registeredAUMID=SharkApps.SharkFotos_eqa27w0sqe83g!SharkFotos"
+    } else {
+        "ms-settings:defaultapps?registeredAppUser=SharkFotos"
+    };
+    _ = executar(w!("open"), &HSTRING::from(pagina));
 }
 
 fn executar(verbo: PCWSTR, o_que: &HSTRING) -> bool {
@@ -490,6 +494,9 @@ pub fn tela_de_bloqueio(foto: &Path) -> Result<(), String> {
 /// Oferece o app ao Windows como programa de fotos, só para este usuário. Quem escolhe o padrão é o usuário,
 /// nas Configurações: o Windows não deixa um programa se escolher sozinho.
 pub fn registrar() -> Result<(), String> {
+    if atualizacao::da_loja() {
+        return Ok(()); // os formatos estão em `loja/AppxManifest.xml`
+    }
     const CLASSE: &str = r"Software\Classes\SharkFotos.Foto";
     const APP: &str = r"Software\SharkFotos\Capabilities";
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;

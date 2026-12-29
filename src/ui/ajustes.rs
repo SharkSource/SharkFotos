@@ -202,22 +202,24 @@ impl Janela {
             ),
         ));
         v.push(keyed("s-sobre", secao("Sobre")));
-        v.push(keyed(
-            "sozinho",
-            opcao(
-                glifo::ATUALIZAR,
-                "Atualizar sozinho",
-                atualizacao::explicacao(),
-                &c,
-                ToggleSwitch::new()
-                    .is_on(self.dados.atualizar && atualizacao::instalado())
-                    .is_enabled(atualizacao::instalado())
-                    .automation_name("Atualizar sozinho")
-                    .on_content("Ativado")
-                    .off_content("Desativado")
-                    .on_toggled(e.callback(|s: bool| Message::Acao(Acao::AtualizarSozinho(s)))),
-            ),
-        ));
+        if !atualizacao::da_loja() {
+            v.push(keyed(
+                "sozinho",
+                opcao(
+                    glifo::ATUALIZAR,
+                    "Atualizar sozinho",
+                    atualizacao::explicacao(),
+                    &c,
+                    ToggleSwitch::new()
+                        .is_on(self.dados.atualizar && atualizacao::instalado())
+                        .is_enabled(atualizacao::instalado())
+                        .automation_name("Atualizar sozinho")
+                        .on_content("Ativado")
+                        .off_content("Desativado")
+                        .on_toggled(e.callback(|s: bool| Message::Acao(Acao::AtualizarSozinho(s)))),
+                ),
+            ));
+        }
         let estado = &self.atualizacao;
         v.push(keyed(
             "sobre",

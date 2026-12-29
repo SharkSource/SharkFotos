@@ -279,5 +279,12 @@ mod testes {
         assert_eq!(v.len(), n);
         assert!(e_foto(Path::new("C:\\a\\IMG.JPG")));
         assert!(!e_foto(Path::new("video.mp4")) && !e_foto(Path::new("jpg")));
+        // Na versão da loja, é o manifesto que oferece o app no *Abrir com*.
+        let manifesto = include_str!("../../loja/AppxManifest.xml");
+        assert_eq!(manifesto.matches("<uap:FileType>").count(), n);
+        assert!(
+            v.iter()
+                .all(|e| manifesto.contains(&format!("<uap:FileType>.{e}</uap:FileType>")))
+        );
     }
 }
