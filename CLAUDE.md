@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 SharkFotos é um clone do Fotos do Windows em Rust e WinUI 3 (`windows-reactor`). A prioridade é gastar pouca memória,
 CPU e GPU e abrir todo tipo de foto.
 
-**Fora do projeto, por decisão do dono:** IA, serviços externos (rede, nuvem, mapas, busca visual) e opções de
+**Fora do projeto, por decisão do dono:** IA, serviços externos (nuvem, mapas, busca visual) e opções de
 compartilhar ou "postar em", inclusive proporções de recorte com nome de rede social.
 
 ## Comandos
@@ -72,8 +72,15 @@ e Esc fecha a janela (`galeria_pedida`).
 **Desenho.** As medidas, os textos e a ordem dos menus seguem o Fotos do Windows, comparados em uma janela de 1440×765.
 Ícones que a Segoe Fluent Icons não tem ficam em `ui/tracado.rs`, como traçados de 16×16.
 
+**Atualização (`src/atualizacao.rs`)**. A única coisa que usa a rede, também por decisão do dono. Uma vez por dia o app abre
+outro processo dele mesmo (`--atualizar`), sem janela, que baixa o instalador do GitHub, confere a soma e espera o app
+fechar para instalar. O instalador e o app conversam por arquivos na pasta `atualizacao` (`instalando`, `reabrir`). O
+arquivo é o mesmo em todos os SharkApps, menos a parte "Deste app": uma correção vale para os seis.
+
 ## Cuidados
 
+- Duas janelas podem estar abertas, e o arquivo de dados é um só: mude-o sempre por `Dados::mudar`, que lê de novo o que
+  a outra gravou.
 - Controles avisam também quando é o app que muda o valor (`Slider`, `ToggleSwitch`, `NumberBox`): compare com o valor
   atual antes de agir.
 - `.menu()` e `.tooltip()` vêm por último na cadeia, porque devolvem `View`.

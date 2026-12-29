@@ -1,6 +1,6 @@
 [package]
 name = "sharkfotos"
-version = "0.2.2"
+version = "0.3.0"
 edition = "2024"
 description = "Visualizador e galeria de fotos leve para Windows, em Rust e WinUI 3"
 publish = false
@@ -21,6 +21,8 @@ windows-future = "0.101"
 windows-numerics = "0.101"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# A soma do instalador baixado; veja src/atualizacao.rs
+sha2 = "0.10"
 # O WIC do Windows abre quase tudo; estes entram só no que ele não conhece. Veja src/decod/mod.rs
 image = { version = "0.25.10", default-features = false, features = ["gif", "webp", "png", "jpeg", "bmp", "tiff", "ico", "qoi", "tga", "exr", "hdr", "pnm", "ff"] }
 image-extras = "0.1.1"
@@ -47,6 +49,7 @@ features = [
     "Win32_Graphics_Gdi",
     "Win32_Graphics_Imaging",
     "Win32_Graphics_Printing",
+    "Win32_Networking_WinHttp",
     "Win32_Security",
     "Win32_Storage_EnhancedStorage",
     "Win32_Storage_FileSystem",
@@ -54,6 +57,7 @@ features = [
     "Win32_System_Com",
     "Win32_System_Com_StructuredStorage",
     "Win32_System_DataExchange",
+    "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_LibraryLoader",
     "Win32_System_Memory",
     "Win32_System_Ole",

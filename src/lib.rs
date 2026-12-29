@@ -1,6 +1,7 @@
 pub mod acervo;
 pub mod animacao;
 pub mod arquivo;
+pub mod atualizacao;
 pub mod dados;
 pub mod decod;
 pub mod desenho;

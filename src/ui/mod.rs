@@ -11,6 +11,7 @@ use crate::sistema;
 use editor::{Aba, Editor, Ferramenta, PONTAS, Ponta};
 use nucleo::acervo::Acervo;
 use nucleo::arquivo::{self, FORMATOS, MAIOR};
+use nucleo::atualizacao::Estado;
 use nucleo::dados::{Dados, Tema};
 use nucleo::decod::{Imagem, Orientacao, Tipo};
 use nucleo::edicao::Destino;
@@ -71,6 +72,9 @@ pub enum Acao {
     TirarPasta(PathBuf),
     Tema(Tema),
     ConfirmarExclusao(bool),
+    AtualizarSozinho(bool),
+    /// O botão da atualização, que procura, baixa ou abre a página.
+    Atualizar,
     Apresentacao(u8),
     RodaPassa(bool),
     Encher(bool),
@@ -172,6 +176,7 @@ pub enum Message {
     Dialogo(ContentDialogResult),
     Excluiu(Vec<PathBuf>, Result<bool, String>),
     Avisar(InfoBarSeverity, String),
+    Atualizacao(Estado),
     SumirAviso,
     // Da foto aberta. O número é o dela, para o que chega depois da troca ser ignorado.
     Visor(Evento),
@@ -502,12 +507,17 @@ pub struct Janela {
     conta: Option<ComponentTimer>,
     estimando: bool,
     avisos: Vec<(InfoBarSeverity, String)>,
+    atualizacao: Estado,
     /// Conta para o aviso atual sumir. Os de erro ficam até o usuário fechar.
     sumico: Option<ComponentTimer>,
     campo_busca: ElementRef<TextBox>,
     /// Muda quando a moldura precisa ser refeita.
     versao: u64,
     pronta: RefCell<Option<(u64, View)>>,
+    /// Chegaram escolhas feitas em outra janela, e esta ainda não as mostra.
+    de_fora: bool,
+    /// As pastas que a galeria mostra agora.
+    vigiadas: Vec<PathBuf>,
 }
 
 impl Component for Janela {
@@ -546,10 +556,13 @@ impl Component for Janela {
             conta: None,
             estimando: false,
             avisos: Vec::new(),
+            atualizacao: Estado::default(),
             sumico: None,
             campo_busca: ElementRef::new(),
             versao: 0,
             pronta: RefCell::new(None),
+            de_fora: false,
+            vigiadas: Vec::new(),
         };
         _ = context.run_window(|w| {
             sistema::por_icone(w.as_raw() as isize);
@@ -723,6 +736,10 @@ impl Component for Janela {
                 Err(e) => self.avisar(InfoBarSeverity::Error, e),
             },
             Message::Avisar(s, t) => self.avisar(s, t),
+            Message::Atualizacao(e) => {
+                self.atualizacao = e;
+                self.versao += 1;
+            }
             Message::SumirAviso => {
                 self.avisos.clear();
                 self.sumico = None;
@@ -758,6 +775,9 @@ impl Component for Janela {
                 }
             }
             outra => self.no_visor(outra, context),
+        }
+        if std::mem::take(&mut self.de_fora) {
+            self.mostrar_dados(context);
         }
         let passa = matches!(
             self.avisos.first(),
@@ -894,12 +914,24 @@ impl Janela {
     }
 
     fn mudar_dados(&mut self, f: impl FnOnce(&mut Dados)) {
-        f(Rc::make_mut(&mut self.dados));
-        if let Err(e) = self.dados.guardar() {
-            self.avisar(
+        match Rc::make_mut(&mut self.dados).mudar(f) {
+            Ok(veio) => self.de_fora |= veio,
+            Err(e) => self.avisar(
                 InfoBarSeverity::Warning,
                 format!("Não foi possível guardar as suas escolhas: {e}"),
-            );
+            ),
+        }
+    }
+
+    /// Refaz o que depende das escolhas que vieram de outra janela.
+    fn mostrar_dados(&mut self, context: &ComponentContext<Self>) {
+        self.versao += 1;
+        self.filtrar();
+        self.regrar();
+        self.seguir_roda(context);
+        if self.galeria_pedida && self.vigiadas != self.raizes() {
+            self.ler(context);
+            self.vigiar(context);
         }
     }
 
@@ -921,7 +953,8 @@ impl Janela {
 
     fn vigiar(&mut self, context: &ComponentContext<Self>) {
         let c = context.completion();
-        self.vigia = vigia::vigiar(self.raizes(), move || _ = c.clone().complete(Message::Mudou));
+        self.vigiadas = self.raizes();
+        self.vigia = vigia::vigiar(self.vigiadas.clone(), move || _ = c.clone().complete(Message::Mudou));
     }
 
     fn ler(&mut self, context: &ComponentContext<Self>) {
@@ -1017,6 +1050,7 @@ impl Janela {
     }
 
     fn somar_pasta(&mut self, p: PathBuf, context: &ComponentContext<Self>) {
+        self.por_em_dia();
         let mut v = self.raizes();
         if v.iter().any(|r| p.starts_with(r)) {
             self.avisar(InfoBarSeverity::Informational, "Esta pasta já aparece na galeria.");
@@ -1024,6 +1058,11 @@ impl Janela {
             v.push(p);
             self.mudar_pastas(v, context);
         }
+    }
+
+    /// Antes de mudar uma lista inteira, traz o que outra janela tiver posto nela.
+    fn por_em_dia(&mut self) {
+        self.de_fora |= Rc::make_mut(&mut self.dados).por_em_dia().unwrap_or(false);
     }
 
     fn mudar_pastas(&mut self, v: Vec<PathBuf>, context: &ComponentContext<Self>) {
@@ -1153,10 +1192,23 @@ impl Janela {
                 self.arrumar();
             }
             Acao::TirarPasta(p) => {
+                self.por_em_dia();
                 let v = self.raizes().into_iter().filter(|r| *r != p).collect();
                 self.mudar_pastas(v, context);
             }
             Acao::Tema(t) => self.mudar_dados(|d| d.tema = t),
+            Acao::AtualizarSozinho(sim) => {
+                if sim != self.dados.atualizar {
+                    self.mudar_dados(|d| d.atualizar = sim);
+                }
+            }
+            Acao::Atualizar => {
+                let c = context.completion();
+                self.atualizacao = self
+                    .atualizacao
+                    .agir(move |e| _ = c.clone().complete(Message::Atualizacao(e)));
+                self.versao += 1;
+            }
             Acao::ConfirmarExclusao(sim) => {
                 if sim != self.dados.confirmar_exclusao {
                     self.mudar_dados(|d| d.confirmar_exclusao = sim);

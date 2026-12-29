@@ -2,6 +2,7 @@
 
 use super::tema::*;
 use super::{Acao, Enviar, Janela, Message, ao};
+use nucleo::atualizacao;
 use nucleo::dados::Tema;
 use windows_reactor::*;
 
@@ -202,13 +203,35 @@ impl Janela {
         ));
         v.push(keyed("s-sobre", secao("Sobre")));
         v.push(keyed(
+            "sozinho",
+            opcao(
+                glifo::ATUALIZAR,
+                "Atualizar sozinho",
+                atualizacao::explicacao(),
+                &c,
+                ToggleSwitch::new()
+                    .is_on(self.dados.atualizar && atualizacao::instalado())
+                    .is_enabled(atualizacao::instalado())
+                    .automation_name("Atualizar sozinho")
+                    .on_content("Ativado")
+                    .off_content("Desativado")
+                    .on_toggled(e.callback(|s: bool| Message::Acao(Acao::AtualizarSozinho(s)))),
+            ),
+        ));
+        let estado = &self.atualizacao;
+        v.push(keyed(
             "sobre",
             opcao(
                 glifo::INFO,
-                "SharkFotos",
-                "Visualizador e galeria de fotos. Nada sai deste computador",
+                &format!("SharkFotos {}", atualizacao::ATUAL),
+                &estado.texto().unwrap_or_else(|| {
+                    "Visualizador e galeria de fotos. As suas fotos não saem deste computador".into()
+                }),
                 &c,
-                texto(env!("CARGO_PKG_VERSION"), CORPO).foreground(c.fraco),
+                Button::new()
+                    .is_enabled(!estado.ocupado())
+                    .on_click(ao(e, Acao::Atualizar))
+                    .content(estado.botao()),
             ),
         ));
         let lado = margem(self.tamanho.0);

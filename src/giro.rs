@@ -34,7 +34,7 @@ pub fn gravar(caminho: &Path, tipo: Tipo, o: Orientacao) -> Result<(), String> {
 /// Põe `novo` no lugar de `velho`, que mantém a data de criação e as permissões.
 pub fn trocar(novo: &Path, velho: &Path) -> io::Result<()> {
     // SAFETY: os textos vivem durante a chamada.
-    unsafe {
+    let r = unsafe {
         ReplaceFileW(
             &HSTRING::from(velho),
             &HSTRING::from(novo),
@@ -44,7 +44,17 @@ pub fn trocar(novo: &Path, velho: &Path) -> io::Result<()> {
             None,
         )
     }
-    .map_err(|e| io::Error::other(e.message()))
+    .map_err(|e| io::Error::other(e.message()));
+    depois_da_troca(r, novo, velho)
+}
+
+/// O Windows pode parar no meio, com `velho` já apagado e `novo` ainda com o nome de rascunho. Quem chama apaga o
+/// rascunho quando dá errado, e a foto se perderia.
+fn depois_da_troca(r: io::Result<()>, novo: &Path, velho: &Path) -> io::Result<()> {
+    match r {
+        Err(_) if matches!(velho.try_exists(), Ok(false)) => fs::rename(novo, velho),
+        r => r,
+    }
 }
 
 /// Acrescenta um Exif só com o giro. `None` se já houver um, para não perder o que ele diz.
@@ -74,4 +84,32 @@ fn com_exif(b: &[u8], o: Orientacao) -> Option<Vec<u8>> {
     v.extend([0; 6]);
     v.extend(&b[onde..]);
     Some(v)
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn a_troca_interrompida_nao_perde_a_foto() {
+        let pasta = std::env::temp_dir().join(format!("sharkfotos-troca-{}", std::process::id()));
+        fs::create_dir_all(&pasta).unwrap();
+        let (novo, velho) = (pasta.join("a.tmp"), pasta.join("a.jpg"));
+        let erro = || Err(io::Error::other("parou no meio"));
+
+        // A original já não existe: o rascunho toma o lugar dela.
+        fs::write(&novo, "nova").unwrap();
+        depois_da_troca(erro(), &novo, &velho).unwrap();
+        assert_eq!(fs::read_to_string(&velho).unwrap(), "nova");
+
+        // A original continua lá: a falha volta para quem pediu.
+        fs::write(&novo, "outra").unwrap();
+        assert!(depois_da_troca(erro(), &novo, &velho).is_err());
+        assert_eq!(fs::read_to_string(&velho).unwrap(), "nova");
+
+        trocar(&novo, &velho).unwrap();
+        assert_eq!(fs::read_to_string(&velho).unwrap(), "outra");
+        assert!(!novo.exists());
+        fs::remove_dir_all(pasta).unwrap();
+    }
 }

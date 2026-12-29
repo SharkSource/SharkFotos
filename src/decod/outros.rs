@@ -41,6 +41,9 @@ pub(super) fn ler(caminho: &Path, p: Pedido, tipo: Tipo) -> Resultado<Aberta> {
     })
 }
 
+/// O que uma imagem pode ocupar depois de aberta por aqui: 500 milhões de pontos em RGBA.
+const MAIOR: u64 = 2 << 30;
+
 /// O crate `image`, mais os formatos raros do `image-extras`.
 fn comum(b: &[u8], caminho: &Path, tipo: Tipo) -> Resultado<(Imagem, Option<Orientacao>)> {
     static RAROS: Once = Once::new();
@@ -83,6 +86,10 @@ fn comum(b: &[u8], caminho: &Path, tipo: Tipo) -> Resultado<(Imagem, Option<Orie
     let mut d = r.into_decoder().map_err(formato)?;
     let (l, a) = d.dimensions();
     conferir(l, a)?;
+    // Estes leem a imagem inteira, e um arquivo de poucos KB pode dizer que ela ocupa 16 GB.
+    if d.total_bytes() > MAIOR {
+        return Err(formato(format!("imagem grande demais ({l}x{a})")));
+    }
     let o = d
         .orientation()
         .ok()

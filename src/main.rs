@@ -7,5 +7,9 @@ mod sistema;
 mod ui;
 
 fn main() -> windows_core::Result<()> {
+    if nucleo::atualizacao::comecar() {
+        return Ok(());
+    }
+    nucleo::atualizacao::vigiar();
     ui::abrir()
 }

@@ -106,6 +106,7 @@ pub mod glifo {
     pub const IMPRIMIR: &str = "\u{E749}";
     pub const APAGAR: &str = "\u{E74D}";
     pub const INFO: &str = "\u{E946}";
+    pub const ATUALIZAR: &str = "\u{E895}";
     pub const INFO_CHEIO: &str = "\u{F167}";
     pub const MAIS: &str = "\u{E712}";
     pub const CHEIA: &str = "\u{E740}";

@@ -8,7 +8,8 @@
 Galeria, visualizador e editor de fotos para Windows 11, em Rust e WinUI 3, no desenho do Fotos da Microsoft e com
 foco em gastar pouca memória, processador e placa de vídeo.
 
-Tudo acontece no computador: **sem IA, sem nuvem, sem compartilhamento e sem acesso à internet**.
+Tudo acontece no computador: **sem IA, sem nuvem e sem compartilhamento**. A internet só é usada para o app se
+atualizar.
 
 **[Baixar a versão mais recente](https://github.com/SharkSource/SharkFotos/releases/latest)**
 
@@ -20,6 +21,10 @@ Tudo acontece no computador: **sem IA, sem nuvem, sem compartilhamento e sem ace
 
 Requer o Windows 11 de 64 bits. O programa não tem assinatura digital, então o Windows pode exibir um aviso na primeira
 vez. As somas SHA-256 acompanham cada versão.
+
+O app se atualiza sozinho: procura a versão nova no GitHub uma vez por dia, confere a soma do que baixou e instala
+quando está fechado. Dá para desligar em *Configurações*. A cópia do zip não se atualiza sozinha; lá, o botão *Procurar
+atualização* abre a página de download.
 
 Para abrir as fotos com ele, use *Configurações › Abrir as fotos com o SharkFotos*.
 
@@ -58,7 +63,9 @@ Para abrir as fotos com ele, use *Configurações › Abrir as fotos com o Shark
 ## Privacidade
 
 Favoritos, configurações, o índice da galeria e miniaturas ficam só no seu computador, em `%LOCALAPPDATA%\SharkFotos`.
-O app não acessa a internet. Fotos que estão só na nuvem do OneDrive não são baixadas para a galeria.
+O app só acessa a internet para se atualizar: pergunta ao GitHub qual é a versão mais recente e baixa o instalador. Nada
+sobre você ou suas fotos é enviado, e dá para desligar em *Configurações*. Fotos que estão só na nuvem do OneDrive não
+são baixadas para a galeria.
 
 ## Compilar
 
